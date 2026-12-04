@@ -52,6 +52,13 @@
   .empty{color:var(--muted);text-align:center;padding:30px}
   .banner{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:14px;display:none}
   @media (max-width:700px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.tag{display:none}}
+
+  /* ---------- Sección del simulador (TF) ---------- */
+  #simulador{scroll-margin-top:80px}
+  .simulador-marco{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+  .simulador-marco iframe{display:block;width:100%;height:1200px;border:0}   /* súbanlo si el resultado sale cortado */
+  .simulador-aviso{margin-top:10px;font-size:13px;color:var(--muted)}
+  @media (max-width:600px){ .simulador-marco iframe{height:1450px} }
 </style>
 </head>
 <body>
@@ -65,6 +72,7 @@
       <button class="on" data-tab="nuevo">Nuevo encargo</button>
       <button data-tab="seguimiento">Seguimiento</button>
       <button data-tab="tablero">Tablero</button>
+      <button data-tab="simulador">Pruebe el modelo</button>
     </nav>
   </div>
 </header>
@@ -130,12 +138,25 @@
       <div id="tablero-box"></div>
     </div>
   </section>
+
+  <!-- ============ PANTALLA 4: PRUEBE EL MODELO (TF) ============ -->
+  <section class="panel" id="simulador">
+    <div class="card">
+      <h2>Pruebe el modelo</h2>
+      <p class="sub">Antes de pedir cotización, describa el encargo y el modelo estima la probabilidad de que cueste más de 350 USD, el límite de Encargo3D. Es una alerta: la decisión final la toma una persona con la regla de ventas necesarias.</p>
+      <div class="simulador-marco" id="simulador-box"></div>
+      <p class="simulador-aviso">Si el recuadro indica que la aplicación está en reposo,
+        <a id="abrir-app" href="#" target="_blank" rel="noopener">ábrala en una pestaña nueva</a>,
+        pulse el botón para activarla y regrese a esta página.</p>
+    </div>
+  </section>
 </main>
 
 <script>
 /* ======== CONFIGURACIÓN: pega aquí tus datos ======== */
 const SUPABASE_URL      = 'https://yxanloziomuejsjhmikg.supabase.co';        // Supabase → Project Settings → Data API → Project URL
 const SUPABASE_ANON_KEY = 'sb_publishable_43fjQU8C8VqF-YvkqoxmGQ_hgjK4T6u';      // Supabase → Project Settings → API Keys → anon / publishable
+const MODELO_URL        = 'https://encargo3d-modelo.streamlit.app';   // enlace de la app del modelo, termina en .streamlit.app (TF)
 const DASHBOARD_URL     = 'https://script.google.com/macros/s/AKfycbzzs-apjDVdxtaOs6ATH862ef85OC9x5_k-LKtOSlD3QksOW6RMgcmYSHPnr8yL1dGLXA/exec';    // URL /exec de Apps Script o enlace de la app de AI Studio
 /* ==================================================== */
 
@@ -230,6 +251,26 @@ $('tablero-box').innerHTML = DASHBOARD_URL.startsWith('http')
   ? '<p style="margin:0 0 10px;font-size:14px"><a href="' + DASHBOARD_URL + '" target="_blank" rel="noopener">Abrir el tablero en una pestaña nueva ↗</a></p>' +
     '<iframe src="' + DASHBOARD_URL + '" title="Tablero de indicadores"></iframe>'
   : '<p class="empty">Aquí va el tablero de indicadores. Pega su URL en DASHBOARD_URL al inicio del script.</p>';
+
+/* ======== Pruebe el modelo (TF): iframe de la app en Streamlit ======== */
+if (MODELO_URL.trim().startsWith('http')) {
+  const base = MODELO_URL.trim().split(/[?#]/)[0].replace(/\/+$/, '');
+  $('simulador-box').innerHTML = '<iframe src="' + base + '/?embed=true" title="Simulador del modelo de Encargo3D" loading="lazy"></iframe>';
+  $('abrir-app').href = base + '/';
+} else {
+  $('simulador-box').innerHTML = '<p class="empty">Aquí va la app del modelo. Pega su enlace en MODELO_URL al inicio del script.</p>';
+}
+{
+  const marco = document.querySelector('#simulador iframe');
+  const enlace = document.querySelector('#abrir-app');
+  let fueAStreamlit = false;
+  if (marco && enlace) {
+    enlace.addEventListener('click', () => { fueAStreamlit = true; });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && fueAStreamlit) { marco.src = marco.src; fueAStreamlit = false; }
+    });
+  }
+}
 </script>
 </body>
 </html>
